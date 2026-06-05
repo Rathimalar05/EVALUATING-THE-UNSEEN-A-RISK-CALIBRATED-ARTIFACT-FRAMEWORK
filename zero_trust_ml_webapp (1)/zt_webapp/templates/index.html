@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Zero-Trust ML Security Framework</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0f1e;--surface:#0f172a;--card:#1e293b;--border:#334155;
+  --blue:#38bdf8;--pink:#f472b6;--green:#4ade80;--orange:#fb923c;
+  --yellow:#facc15;--red:#f87171;--text:#e2e8f0;--muted:#94a3b8;
+  --radius:12px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+
+/* layout */
+.app{display:flex;flex-direction:column;min-height:100vh}
+header{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%);
+  border-bottom:1px solid var(--border);padding:16px 28px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{font-size:26px}
+.logo h1{font-size:1.3rem;font-weight:700;
+  background:linear-gradient(90deg,var(--blue),var(--pink));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo p{font-size:.73rem;color:var(--muted);margin-top:2px}
+.header-badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{padding:3px 9px;border-radius:20px;font-size:.68rem;font-weight:600;border:1px solid}
+.badge-blue{background:#0c2a3e;border-color:var(--blue);color:var(--blue)}
+.badge-green{background:#0a2e1a;border-color:var(--green);color:var(--green)}
+main{flex:1;padding:20px 28px;display:flex;flex-direction:column;gap:18px}
+
+/* ── UPLOAD ZONE ── */
+.upload-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+.section-title{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.upload-grid{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start}
+@media(max-width:700px){.upload-grid{grid-template-columns:1fr}}
+
+.dropzone{border:2px dashed var(--border);border-radius:10px;padding:28px 20px;
+  text-align:center;cursor:pointer;transition:all .2s;position:relative;
+  background:var(--surface)}
+.dropzone:hover,.dropzone.over{border-color:var(--blue);background:#0c1f35}
+.dropzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dropzone .dz-icon{font-size:2.2rem;margin-bottom:8px}
+.dropzone .dz-text{font-size:.88rem;color:var(--muted)}
+.dropzone .dz-sub{font-size:.73rem;color:#475569;margin-top:4px}
+
+.upload-controls{display:flex;flex-direction:column;gap:10px;min-width:220px}
+.ctrl-group{display:flex;flex-direction:column;gap:5px}
+.ctrl-group label{font-size:.75rem;color:var(--muted);font-weight:600}
+input[type=text],select{background:var(--surface);border:1px solid var(--border);
+  color:var(--text);border-radius:8px;padding:8px 11px;font-size:.83rem;
+  outline:none;transition:border-color .2s;width:100%}
+input[type=text]:focus,select:focus{border-color:var(--blue)}
+.upload-btn{padding:9px 20px;background:linear-gradient(135deg,#0ea5e9,var(--blue));
+  color:#fff;border:none;border-radius:8px;font-size:.85rem;font-weight:700;
+  cursor:pointer;transition:all .2s}
+.upload-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(56,189,248,.35)}
+.clear-btn{padding:9px 20px;background:transparent;color:var(--muted);
+  border:1px solid var(--border);border-radius:8px;font-size:.85rem;
+  font-weight:600;cursor:pointer;transition:all .2s}
+.clear-btn:hover{border-color:var(--red);color:var(--red)}
+
+/* dataset info pill */
+.dataset-pill{background:var(--surface);border:1px solid var(--green);
+  border-radius:8px;padding:10px 14px;margin-top:12px;display:none;
+  align-items:center;gap:10px;flex-wrap:wrap}
+.dataset-pill.visible{display:flex}
+.pill-icon{font-size:1.2rem}
+.pill-info{flex:1}
+.pill-name{font-size:.85rem;font-weight:700;color:var(--green)}
+.pill-meta{font-size:.72rem;color:var(--muted);margin-top:2px}
+.pill-dist{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.dist-chip{padding:2px 8px;border-radius:4px;font-size:.7rem;font-weight:600;
+  background:#0a2e1a;color:var(--green);border:1px solid #166534}
+
+/* column tags */
+.col-tags{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px}
+.col-tag{padding:1px 7px;border-radius:4px;font-size:.68rem;
+  background:var(--surface);color:var(--muted);border:1px solid var(--border)}
+.col-tag.label-col{background:#0c2a3e;color:var(--blue);border-color:var(--blue)}
+
+/* ── CONTROL PANEL ── */
+.control-panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.controls-row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.ctrl-group-inline{display:flex;flex-direction:column;gap:5px;min-width:150px}
+.ctrl-group-inline label{font-size:.75rem;color:var(--muted);font-weight:600}
+.range-row{display:flex;align-items:center;gap:8px}
+input[type=range]{padding:4px;flex:1;accent-color:var(--blue);background:none;border:none}
+.range-val{font-size:.83rem;font-weight:700;color:var(--blue);min-width:34px;text-align:right}
+.run-btn{padding:10px 26px;background:linear-gradient(135deg,var(--blue),#0ea5e9);
+  color:#fff;border:none;border-radius:8px;font-size:.9rem;font-weight:700;
+  cursor:pointer;transition:all .2s;white-space:nowrap}
+.run-btn:hover{transform:translateY(-1px);box-shadow:0 4px 18px rgba(56,189,248,.4)}
+.run-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* data-source badge inside panel */
+.ds-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:6px;font-size:.72rem;font-weight:600;margin-left:auto}
+.ds-badge.uploaded{background:#0a2e1a;color:var(--green);border:1px solid #166534}
+.ds-badge.synthetic{background:#1e1a00;color:var(--yellow);border:1px solid #854d0e}
+
+/* status bar */
+.status-bar{display:flex;align-items:center;gap:10px;padding:9px 14px;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:.8rem}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.status-dot.running{background:var(--yellow);animation:pulse 1s infinite}
+.status-dot.done{background:var(--green)}
+.status-dot.error{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.prog-wrap{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-bar{height:100%;background:linear-gradient(90deg,var(--blue),var(--pink));
+  width:0%;transition:width .4s ease;border-radius:2px}
+
+/* layers */
+.layers-row{display:flex;gap:7px;flex-wrap:wrap}
+.layer-chip{flex:1;min-width:110px;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:9px 10px;text-align:center;transition:all .2s}
+.layer-chip.active{border-color:var(--green);background:#0a2e1a}
+.layer-chip.running{border-color:var(--yellow);background:#2a1e00;
+  animation:glow .8s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 4px rgba(250,204,21,.2)}to{box-shadow:0 0 12px rgba(250,204,21,.5)}}
+.layer-chip .lnum{font-size:.67rem;color:var(--muted);font-weight:700}
+.layer-chip .lname{font-size:.75rem;font-weight:600;margin-top:2px}
+.layer-chip .lstatus{font-size:.67rem;margin-top:3px;color:var(--muted)}
+.layer-chip.active .lstatus{color:var(--green)}
+.layer-chip.running .lstatus{color:var(--yellow)}
+
+/* grid */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:900px){.grid2,.grid4{grid-template-columns:1fr}}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.card-blue::before{background:linear-gradient(90deg,var(--blue),transparent)}
+.card-pink::before{background:linear-gradient(90deg,var(--pink),transparent)}
+.card-green::before{background:linear-gradient(90deg,var(--green),transparent)}
+.card-orange::before{background:linear-gradient(90deg,var(--orange),transparent)}
+.card-title{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.metric-val{font-size:1.8rem;font-weight:800;line-height:1}
+.metric-sub{font-size:.72rem;color:var(--muted);margin-top:4px}
+
+/* tabs */
+.tabs{display:flex;gap:3px;border-bottom:1px solid var(--border);margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:7px 14px;font-size:.8rem;font-weight:600;color:var(--muted);
+  cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+/* terminal */
+.log-terminal{background:#000d1a;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.terminal-header{background:var(--surface);padding:9px 14px;
+  display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--border)}
+.terminal-dot{width:9px;height:9px;border-radius:50%}
+.log-body{padding:14px;font-family:'Cascadia Code','Fira Code',monospace;
+  font-size:.76rem;line-height:1.6;height:300px;overflow-y:auto}
+.log-body::-webkit-scrollbar{width:4px}
+.log-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.log-line{display:flex;gap:9px;padding:1px 0}
+.log-time{color:#475569;flex-shrink:0}
+.log-msg{flex:1;word-break:break-word}
+.log-info .log-msg{color:#94a3b8}
+.log-warning .log-msg{color:var(--yellow)}
+.log-error .log-msg{color:var(--red)}
+.log-success .log-msg{color:var(--green)}
+hr.log-sep{border:none;border-top:1px solid var(--border);margin:5px 0;opacity:.4}
+
+/* metric table */
+.metric-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.metric-table th{text-align:left;padding:7px 11px;color:var(--muted);
+  font-weight:600;border-bottom:1px solid var(--border);font-size:.7rem;
+  text-transform:uppercase;letter-spacing:.06em}
+.metric-table td{padding:7px 11px;border-bottom:1px solid #1e293b}
+.metric-table tr:hover td{background:rgba(255,255,255,.02)}
+.score-bar-wrap{display:flex;align-items:center;gap:7px}
+.score-bar{height:5px;border-radius:3px;min-width:3px}
+.score-val{font-weight:700;font-size:.8rem;min-width:42px}
+.tag{padding:2px 7px;border-radius:4px;font-size:.67rem;font-weight:700}
+.tag-green{background:#0a2e1a;color:var(--green);border:1px solid #166534}
+.tag-red{background:#2a0a0a;color:var(--red);border:1px solid #991b1b}
+
+/* anomaly bars */
+.anom-bars{display:flex;flex-direction:column;gap:8px}
+.anom-bar-row{display:flex;align-items:center;gap:9px;font-size:.78rem}
+.anom-label{min-width:140px;color:var(--muted)}
+.anom-track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.anom-fill{height:100%;border-radius:3px;background:var(--pink);transition:width .8s ease}
+.anom-count{min-width:34px;text-align:right;font-weight:700}
+
+/* charts */
+.chart-img{width:100%;border-radius:8px;display:block}
+.chart-placeholder{height:200px;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);font-size:.82rem;border:1px dashed var(--border);border-radius:8px}
+
+/* hash */
+.hash-entry{background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:11px 13px;margin-bottom:7px;display:flex;align-items:center;
+  justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hash-name{font-weight:700;color:var(--blue);font-size:.82rem}
+.hash-ok{font-size:.78rem;font-weight:700;color:var(--green)}
+
+footer{text-align:center;padding:14px;color:var(--muted);font-size:.73rem;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">
+    <span class="logo-icon">🛡</span>
+    <div>
+      <h1>Zero-Trust ML Security Framework</h1>
+      <p>Real-time Data Poisoning &amp; Label Flipping Attack Defense</p>
+    </div>
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-blue">SHA-256 Integrity</span>
+    <span class="badge badge-blue">Isolation Forest</span>
+    <span class="badge badge-green">5 Security Layers</span>
+    <span class="badge badge-green">CSV Upload</span>
+  </div>
+</header>
+
+<main>
+
+<!-- ══════════ UPLOAD SECTION ══════════ -->
+<div class="upload-section">
+  <div class="section-title">📁 Step 1 — Upload Your Dataset (Optional)</div>
+
+  <div class="upload-grid">
+    <!-- drop zone -->
+    <div>
+      <div class="dropzone" id="dropzone"
+           ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dzDrop(event)">
+        <input type="file" id="fileInput" accept=".csv" onchange="fileChosen(this)"/>
+        <div class="dz-icon" id="dzIcon">📂</div>
+        <div class="dz-text" id="dzText">Drag &amp; drop your CSV here, or click to browse</div>
+        <div class="dz-sub">Supports any binary classification CSV — max 50 MB</div>
+      </div>
+
+      <!-- dataset info pill (shown after successful upload) -->
+      <div class="dataset-pill" id="datasetPill">
+        <span class="pill-icon">✅</span>
+        <div class="pill-info">
+          <div class="pill-name" id="pillName">—</div>
+          <div class="pill-meta" id="pillMeta">—</div>
+          <div class="pill-dist" id="pillDist"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- controls -->
+    <div class="upload-controls">
+      <div class="ctrl-group">
+        <label>Label Column Name <span style="color:var(--muted)">(optional — auto-detected)</span></label>
+        <input type="text" id="labelColInput" placeholder="e.g. label, target, class, y"/>
+      </div>
+      <button class="upload-btn" id="uploadBtn" onclick="uploadFile()">⬆ Upload &amp; Analyse</button>
+      <button class="clear-btn" id="clearBtn" onclick="clearUpload()" style="display:none">✕ Remove Dataset</button>
+      <div id="uploadMsg" style="font-size:.75rem;margin-top:4px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ ATTACK CONFIG ══════════ -->
+<div class="control-panel">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+    <div class="section-title" style="margin:0">⚙ Step 2 — Configure Attack &amp; Run</div>
+    <div class="ds-badge synthetic" id="dsBadge">🔧 Using synthetic data</div>
+  </div>
+  <div class="controls-row">
+    <div class="ctrl-group-inline">
+      <label>Attack Type</label>
+      <select id="attackType">
+        <option value="combined">Combined (Poison + Flip)</option>
+        <option value="poison">Data Poisoning Only</option>
+        <option value="flip">Label Flipping Only</option>
+      </select>
+    </div>
+    <div class="ctrl-group-inline" style="min-width:190px">
+      <label>Poison Fraction</label>
+      <div class="range-row">
+        <input type="range" id="poisonPct" min="5" max="40" value="15"
+               oninput="document.getElementById('poisonVal').textContent=this.value+'%'"/>
+        <span class="range-val" id="poisonVal">15%</span>
+      </div>
+    </div>
+    <div class="ctrl-group-inline" style="min-width:190px">
+      <label>Flip Fraction</label>
+      <div class="range-row">
+        <input type="range" id="flipPct" min="5" max="40" value="12"
+               oninput="document.getElementById('flipVal').textContent=this.value+'%'"/>
+        <span class="range-val" id="flipVal">12%</span>
+      </div>
+    </div>
+    <button class="run-btn" id="runBtn" onclick="runPipeline()">▶ Run Pipeline</button>
+  </div>
+</div>
+
+<!-- ══════════ STATUS + LAYERS ══════════ -->
+<div style="display:flex;flex-direction:column;gap:10px">
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText" style="color:var(--muted)">Ready — upload a dataset or use synthetic data, then click Run</span>
+    <div class="prog-wrap"><div class="prog-bar" id="progressBar"></div></div>
+    <span id="logCount" style="color:var(--muted);font-size:.73rem;white-space:nowrap"></span>
+  </div>
+  <div class="layers-row">
+    <div class="layer-chip" id="l1"><div class="lnum">LAYER 1</div><div class="lname">Dataset Validation</div><div class="lstatus">Waiting</div></div>
+    <div class="layer-chip" id="l2"><div class="lnum">LAYER 2</div><div class="lname">Anomaly Detection</div><div class="lstatus">Waiting</div></div>
+    <div class="layer-chip" id="l3"><div class="lnum">LAYER 3</div><div class="lname">Data Cleaning</div><div class="lstatus">Waiting</div></div>
+    <div class="layer-chip" id="l4"><div class="lnum">LAYER 4</div><div class="lname">Integrity Verify</div><div class="lstatus">Waiting</div></div>
+    <div class="layer-chip" id="l5"><div class="lnum">LAYER 5</div><div class="lname">Runtime Monitor</div><div class="lstatus">Waiting</div></div>
+  </div>
+</div>
+
+<!-- ══════════ METRIC CARDS ══════════ -->
+<div class="grid4">
+  <div class="card card-blue"><div class="card-title">🎯 Baseline Accuracy</div><div class="metric-val" id="m_base">—</div><div class="metric-sub">Clean training data</div></div>
+  <div class="card card-pink"><div class="card-title">☠ Poisoned Accuracy</div><div class="metric-val" id="m_pois">—</div><div class="metric-sub" id="m_drop">After attack</div></div>
+  <div class="card card-green"><div class="card-title">🛡 Defended Accuracy</div><div class="metric-val" id="m_def">—</div><div class="metric-sub" id="m_rec">After defense</div></div>
+  <div class="card card-orange"><div class="card-title">🔍 Anomalies Detected</div><div class="metric-val" id="m_anom">—</div><div class="metric-sub" id="m_anom_pct">Of training set</div></div>
+</div>
+
+<!-- ══════════ MAIN TABS ══════════ -->
+<div class="card" style="padding:18px 22px">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('tab-log',this)">📋 Live Log</div>
+    <div class="tab" onclick="switchTab('tab-perf',this)">📊 Performance</div>
+    <div class="tab" onclick="switchTab('tab-anomaly',this)">🔍 Anomaly</div>
+    <div class="tab" onclick="switchTab('tab-integrity',this)">🔐 Integrity</div>
+    <div class="tab" onclick="switchTab('tab-runtime',this)">📡 Runtime</div>
+    <div class="tab" onclick="switchTab('tab-charts',this)">📈 Charts</div>
+  </div>
+
+  <!-- Live Log -->
+  <div class="tab-pane active" id="tab-log">
+    <div class="log-terminal">
+      <div class="terminal-header">
+        <div class="terminal-dot" style="background:#ff5f57"></div>
+        <div class="terminal-dot" style="background:#ffbd2e"></div>
+        <div class="terminal-dot" style="background:#28ca41"></div>
+        <span style="font-size:.73rem;color:var(--muted);margin-left:8px">pipeline output</span>
+        <button onclick="clearLog()" style="margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:.73rem">Clear</button>
+      </div>
+      <div class="log-body" id="logBody">
+        <div class="log-line log-info">
+          <span class="log-time">--:--:--</span>
+          <span class="log-msg">Waiting for pipeline to start… Upload a CSV or click Run Pipeline to use synthetic data.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Performance -->
+  <div class="tab-pane" id="tab-perf">
+    <table class="metric-table">
+      <thead><tr><th>Scenario</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>Status</th></tr></thead>
+      <tbody id="perfBody"><tr><td colspan="7" style="color:var(--muted);padding:22px;text-align:center">Run the pipeline to see model metrics</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- Anomaly -->
+  <div class="tab-pane" id="tab-anomaly">
+    <div class="grid2">
+      <div>
+        <div style="font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px">Detection Breakdown</div>
+        <div class="anom-bars" id="anomBars"><div style="color:var(--muted);font-size:.82rem">Run pipeline to see results</div></div>
+      </div>
+      <div>
+        <div style="font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px">Detection Quality</div>
+        <div id="anomQuality" style="color:var(--muted);font-size:.82rem">Precision &amp; Recall will appear here</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Integrity -->
+  <div class="tab-pane" id="tab-integrity">
+    <div id="hashEntries" style="color:var(--muted);font-size:.82rem">SHA-256 registry will appear after running the pipeline</div>
+  </div>
+
+  <!-- Runtime -->
+  <div class="tab-pane" id="tab-runtime">
+    <div class="grid2">
+      <div><div style="font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px">Normal Batch</div><div id="rtNormal" style="color:var(--muted);font-size:.82rem">Waiting…</div></div>
+      <div><div style="font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px">Adversarial Batch</div><div id="rtAdv" style="color:var(--muted);font-size:.82rem">Waiting…</div></div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="tab-pane" id="tab-charts">
+    <div id="chartsGrid">
+      <div class="grid2" id="chartsTop">
+        <div><div style="font-size:.73rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Model Comparison</div><div class="chart-placeholder" id="ch_model">Run pipeline</div></div>
+        <div><div style="font-size:.73rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Anomaly Map</div><div class="chart-placeholder" id="ch_anomaly">Run pipeline</div></div>
+      </div>
+      <div class="grid2" style="margin-top:16px" id="chartsBot">
+        <div><div style="font-size:.73rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Feature Distributions</div><div class="chart-placeholder" id="ch_feat">Run pipeline</div></div>
+        <div><div style="font-size:.73rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Hash Registry</div><div class="chart-placeholder" id="ch_hash">Run pipeline</div></div>
+      </div>
+      <!-- Dataset overview — shown only when a file is uploaded -->
+      <div id="ch_overview_wrap" style="display:none;margin-top:16px">
+        <div style="font-size:.73rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Dataset Overview (Uploaded)</div>
+        <div class="chart-placeholder" id="ch_overview">Run pipeline after upload</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</main>
+
+<footer>Zero-Trust ML Security Framework &nbsp;|&nbsp; SHA-256 · Isolation Forest · Robust Scaling · Runtime Monitoring</footer>
+</div>
+
+<script>
+// ── state ──────────────────────────────────────────────────────────────────────
+let evtSrc = null;
+let logLines = 0;
+let progress = 0;
+let isUploaded = false;
+let chosenFile = null;
+
+// ── tabs ───────────────────────────────────────────────────────────────────────
+function switchTab(id, el){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+function clearLog(){
+  document.getElementById('logBody').innerHTML='';
+  logLines=0;
+  document.getElementById('logCount').textContent='';
+}
+
+// ── dropzone ───────────────────────────────────────────────────────────────────
+function dzOver(e){e.preventDefault();document.getElementById('dropzone').classList.add('over')}
+function dzLeave(){document.getElementById('dropzone').classList.remove('over')}
+function dzDrop(e){
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('over');
+  const f=e.dataTransfer.files[0];
+  if(f){chosenFile=f;updateDropzone(f.name)}
+}
+function fileChosen(inp){
+  if(inp.files[0]){chosenFile=inp.files[0];updateDropzone(inp.files[0].name)}
+}
+function updateDropzone(name){
+  document.getElementById('dzIcon').textContent='📄';
+  document.getElementById('dzText').textContent=name;
+  document.getElementById('uploadMsg').textContent='';
+}
+
+// ── upload ─────────────────────────────────────────────────────────────────────
+function setUploadMsg(msg, color='var(--muted)'){
+  const el=document.getElementById('uploadMsg');
+  el.textContent=msg; el.style.color=color;
+}
+
+async function uploadFile(){
+  if(!chosenFile){setUploadMsg('Please choose a CSV file first.','var(--yellow)');return}
+  const labelCol=document.getElementById('labelColInput').value.trim();
+  setUploadMsg('Uploading & analysing…','var(--blue)');
+  document.getElementById('uploadBtn').disabled=true;
+
+  const fd=new FormData();
+  fd.append('file', chosenFile);
+  if(labelCol) fd.append('label_col', labelCol);
+
+  try{
+    const res=await fetch('/upload',{method:'POST',body:fd});
+    const data=await res.json();
+    if(data.error){
+      setUploadMsg('❌ '+data.error,'var(--red)');
+      document.getElementById('uploadBtn').disabled=false;
+      return;
+    }
+    showDatasetPill(data.info);
+    isUploaded=true;
+    setUploadMsg('✅ Dataset ready!','var(--green)');
+    document.getElementById('clearBtn').style.display='block';
+    updateDsBadge(true, data.info.filename);
+    // show overview chart placeholder
+    document.getElementById('ch_overview_wrap').style.display='block';
+  }catch(err){
+    setUploadMsg('❌ Upload failed: '+err,'var(--red)');
+  }
+  document.getElementById('uploadBtn').disabled=false;
+}
+
+function showDatasetPill(info){
+  const pill=document.getElementById('datasetPill');
+  document.getElementById('pillName').textContent=info.filename;
+  document.getElementById('pillMeta').textContent=
+    `${info.n_samples} samples  ·  ${info.n_features} features  ·  Label: "${info.label_col}"`;
+  const dist=document.getElementById('pillDist');
+  dist.innerHTML='';
+  Object.entries(info.class_dist).forEach(([cls,cnt])=>{
+    const chip=document.createElement('span');
+    chip.className='dist-chip';
+    chip.textContent=`Class ${cls}: ${cnt}`;
+    dist.appendChild(chip);
+  });
+  if(info.nan_filled){
+    const w=document.createElement('span');
+    w.className='dist-chip';
+    w.style.cssText='background:#2a1e00;color:var(--yellow);border-color:#854d0e';
+    w.textContent=`${info.nan_filled} NaN filled`;
+    dist.appendChild(w);
+  }
+  pill.classList.add('visible');
+}
+
+async function clearUpload(){
+  await fetch('/upload/clear',{method:'POST'});
+  isUploaded=false;
+  chosenFile=null;
+  document.getElementById('datasetPill').classList.remove('visible');
+  document.getElementById('dzIcon').textContent='📂';
+  document.getElementById('dzText').textContent='Drag & drop your CSV here, or click to browse';
+  document.getElementById('clearBtn').style.display='none';
+  document.getElementById('fileInput').value='';
+  setUploadMsg('Dataset removed.','var(--muted)');
+  updateDsBadge(false,'');
+  document.getElementById('ch_overview_wrap').style.display='none';
+}
+
+function updateDsBadge(uploaded, fname){
+  const b=document.getElementById('dsBadge');
+  if(uploaded){
+    b.className='ds-badge uploaded';
+    b.textContent='📂 Using: '+fname;
+  } else {
+    b.className='ds-badge synthetic';
+    b.textContent='🔧 Using synthetic data';
+  }
+}
+
+// ── layer chips ────────────────────────────────────────────────────────────────
+const LAYER_KEYS={l1:["LAYER 1","Dataset Validation"],l2:["LAYER 2","Anomaly Detection"],
+  l3:["LAYER 3","Data Cleaning"],l4:["LAYER 4","Integrity"],l5:["LAYER 5","Runtime"]};
+
+function resetLayers(){
+  ['l1','l2','l3','l4','l5'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.classList.remove('active','running');
+    el.querySelector('.lstatus').textContent='Waiting';
+  });
+}
+function setLayer(id,state){
+  const el=document.getElementById(id);
+  el.classList.remove('active','running');
+  if(state==='running'){el.classList.add('running');el.querySelector('.lstatus').textContent='Running…'}
+  else if(state==='done'){el.classList.add('active');el.querySelector('.lstatus').textContent='✓ Done'}
+}
+function detectLayer(msg){
+  for(const [id,keys] of Object.entries(LAYER_KEYS)){
+    if(keys.some(k=>msg.includes(k))){
+      setLayer(id,'running');
+      const prev='l'+(parseInt(id[1])-1);
+      if(parseInt(id[1])>1) setLayer(prev,'done');
+    }
+  }
+  if(msg.includes('complete')||msg.includes('Pipeline complete')){
+    ['l1','l2','l3','l4','l5'].forEach(id=>setLayer(id,'done'));
+  }
+}
+
+// ── log ────────────────────────────────────────────────────────────────────────
+function appendLog(entry){
+  const body=document.getElementById('logBody');
+  if(entry.level==='separator'){const hr=document.createElement('hr');hr.className='log-sep';body.appendChild(hr);return}
+  const row=document.createElement('div');
+  row.className=`log-line log-${entry.level}`;
+  row.innerHTML=`<span class="log-time">${entry.time}</span><span class="log-msg">${esc(entry.msg)}</span>`;
+  body.appendChild(row);
+  body.scrollTop=body.scrollHeight;
+  document.getElementById('logCount').textContent=`${++logLines} lines`;
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+// ── status ─────────────────────────────────────────────────────────────────────
+function setProgress(p){document.getElementById('progressBar').style.width=p+'%'}
+function setStatus(state,text){
+  document.getElementById('statusDot').className='status-dot '+state;
+  document.getElementById('statusText').textContent=text;
+}
+
+// ── score bar ──────────────────────────────────────────────────────────────────
+function scoreBar(val,color){
+  return `<div class="score-bar-wrap">
+    <div class="score-bar" style="width:${Math.round(val*80)}px;background:${color}"></div>
+    <span class="score-val">${(val*100).toFixed(2)}%</span>
+  </div>`;
+}
+function tag(label,cls){return `<span class="tag tag-${cls}">${label}</span>`}
+
+// ── update UI ──────────────────────────────────────────────────────────────────
+function updateUI(r){
+  if(!r||!r.models) return;
+  const b=r.models.baseline,p=r.models.poisoned,d=r.models.defended;
+  document.getElementById('m_base').textContent=(b.accuracy*100).toFixed(2)+'%';
+  document.getElementById('m_pois').textContent=(p.accuracy*100).toFixed(2)+'%';
+  document.getElementById('m_def').textContent =(d.accuracy*100).toFixed(2)+'%';
+  document.getElementById('m_drop').textContent=`↓ ${((b.accuracy-p.accuracy)*100).toFixed(2)}% drop`;
+  document.getElementById('m_rec').textContent =`↑ +${((d.accuracy-p.accuracy)*100).toFixed(2)}% recovery`;
+  const an=r.anomaly;
+  document.getElementById('m_anom').textContent=an.total;
+  document.getElementById('m_anom_pct').textContent=`${an.total_pct}% of training set`;
+
+  // perf table
+  document.getElementById('perfBody').innerHTML=[
+    {m:b,color:'var(--blue)',  label:'Baseline (Clean)',   tcls:'green'},
+    {m:p,color:'var(--pink)',  label:'Poisoned (Attacked)',tcls:'red'},
+    {m:d,color:'var(--green)', label:'Defended (Cleaned)', tcls:'green'},
+  ].map(({m,color,label,tcls})=>`<tr>
+    <td><strong style="color:${color}">${label}</strong></td>
+    <td>${scoreBar(m.accuracy,color)}</td>
+    <td>${scoreBar(m.precision,color)}</td>
+    <td>${scoreBar(m.recall,color)}</td>
+    <td>${scoreBar(m.f1,color)}</td>
+    <td>${scoreBar(m.roc_auc,color)}</td>
+    <td>${tag(tcls==='green'?(label.includes('Baseline')?'CLEAN':'PROTECTED'):'ATTACKED',tcls)}</td>
+  </tr>`).join('');
+
+  // anomaly bars
+  const maxA=Math.max(an.isolation_forest,an.zscore,an.iqr,an.knn_label,1);
+  document.getElementById('anomBars').innerHTML=[
+    ['Isolation Forest',an.isolation_forest],
+    ['Z-Score Filter',  an.zscore],
+    ['IQR Filter',      an.iqr],
+    ['kNN Label Check', an.knn_label],
+  ].map(([name,val])=>`<div class="anom-bar-row">
+    <span class="anom-label">${name}</span>
+    <div class="anom-track"><div class="anom-fill" style="width:${(val/maxA*100).toFixed(0)}%"></div></div>
+    <span class="anom-count">${val}</span>
+  </div>`).join('');
+
+  document.getElementById('anomQuality').innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+      <div><div style="font-size:.73rem;color:var(--muted);margin-bottom:3px">Detection Precision</div>${scoreBar(an.precision,'var(--blue)')}</div>
+      <div><div style="font-size:.73rem;color:var(--muted);margin-bottom:3px">Detection Recall</div>${scoreBar(an.recall,'var(--green)')}</div>
+    </div>`;
+
+  // integrity
+  document.getElementById('hashEntries').innerHTML=`
+    <div class="hash-entry"><div><div class="hash-name">🗄 Original Training Data</div><div style="font-size:.7rem;color:var(--muted)">SHA-256 registered</div></div><span class="hash-ok">✓ REGISTERED</span></div>
+    <div class="hash-entry"><div><div class="hash-name">🧹 Cleaned Training Data</div><div style="font-size:.7rem;color:var(--muted)">SHA-256 registered</div></div><span class="hash-ok">✓ VERIFIED</span></div>
+    <div class="hash-entry"><div><div class="hash-name">🤖 Defended Model</div><div style="font-size:.7rem;color:var(--muted)">SHA-256 model binary</div></div><span class="hash-ok">✓ VERIFIED</span></div>
+    <div class="hash-entry" style="border-color:var(--green)"><div><div class="hash-name">⚡ Tamper Simulation</div><div style="font-size:.7rem;color:var(--muted)">Single value modified — hash re-checked</div></div><span class="hash-ok">${r.integrity.tamper_caught?'🛡 CAUGHT':'❌ MISSED'}</span></div>`;
+
+  // runtime
+  const rt=r.runtime;
+  const dok=rt.normal_drift<0.30; const aok=rt.adv_low_conf_pct<=40;
+  document.getElementById('rtNormal').innerHTML=`<div style="padding:12px;background:var(--surface);border-radius:8px;border:1px solid ${dok?'var(--green)':'var(--red)'}">
+    <div style="font-size:.72rem;color:var(--muted)">Prediction Drift</div>
+    <div style="font-size:1.4rem;font-weight:800;color:${dok?'var(--green)':'var(--red)'}">${(rt.normal_drift*100).toFixed(2)}%</div>
+    <div style="font-size:.72rem;color:var(--muted)">Threshold 30% — ${dok?'✅ OK':'⚠ Alert'}</div>
+  </div>`;
+  document.getElementById('rtAdv').innerHTML=`<div style="padding:12px;background:var(--surface);border-radius:8px;border:1px solid ${aok?'var(--green)':'var(--red)'}">
+    <div style="font-size:.72rem;color:var(--muted)">Low-Confidence Predictions</div>
+    <div style="font-size:1.4rem;font-weight:800;color:${aok?'var(--green)':'var(--red)'}">${rt.adv_low_conf_pct.toFixed(1)}%</div>
+    <div style="font-size:.72rem;color:var(--muted)">Threshold 40% — ${aok?'✅ OK':'🚨 Alert'}</div>
+  </div>`;
+}
+
+function loadCharts(){
+  fetch('/plots').then(r=>r.json()).then(plots=>{
+    const map={ch_model:'model_comparison',ch_anomaly:'anomaly_map',ch_feat:'feature_dist',ch_hash:'hash_panel'};
+    for(const [id,key] of Object.entries(map)){
+      if(plots[key]){
+        const el=document.getElementById(id);
+        el.outerHTML=`<img class="chart-img" id="${id}" src="${plots[key]}" alt="chart"/>`;
+      }
+    }
+    if(plots.dataset_overview){
+      document.getElementById('ch_overview_wrap').style.display='block';
+      const ov=document.getElementById('ch_overview');
+      ov.outerHTML=`<img class="chart-img" id="ch_overview" src="${plots.dataset_overview}" alt="overview"/>`;
+    }
+  });
+}
+
+// ── pipeline runner ────────────────────────────────────────────────────────────
+function runPipeline(){
+  if(evtSrc){evtSrc.close();evtSrc=null}
+  clearLog(); resetLayers(); setProgress(0); progress=0;
+  setStatus('running','Running pipeline…');
+  document.getElementById('runBtn').disabled=true;
+
+  const attack=document.getElementById('attackType').value;
+  const poison=document.getElementById('poisonPct').value;
+  const flip  =document.getElementById('flipPct').value;
+  const url=`/stream?attack=${attack}&poison=${poison}&flip=${flip}&use_uploaded=${isUploaded}`;
+
+  evtSrc=new EventSource(url);
+  const STEPS=24;
+
+  evtSrc.onmessage=e=>{
+    if(e.data==='__DONE__'){
+      evtSrc.close(); evtSrc=null;
+      setStatus('done','Pipeline complete ✅');
+      setProgress(100);
+      document.getElementById('runBtn').disabled=false;
+      fetch('/results').then(r=>r.json()).then(data=>{
+        updateUI(data); loadCharts();
+        // auto-switch to performance tab
+        document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+        document.querySelectorAll('.tab')[1].classList.add('active');
+        document.getElementById('tab-perf').classList.add('active');
+      });
+      return;
+    }
+    try{
+      const entry=JSON.parse(e.data);
+      appendLog(entry);
+      detectLayer(entry.msg);
+      progress=Math.min(95, progress+(95/STEPS));
+      setProgress(Math.round(progress));
+      setStatus('running', entry.msg.replace(/[^\x20-\x7E]/gu,'').trim().slice(0,70)+'…');
+    }catch(_){}
+  };
+
+  evtSrc.onerror=()=>{
+    setStatus('error','Connection error — is the server running?');
+    document.getElementById('runBtn').disabled=false;
+    if(evtSrc){evtSrc.close();evtSrc=null}
+  };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "original_training": {
+    "hash": "60bcc0dd15e5343d65d0cd0cd7d24d0550850c6c9af909c16ce861fdb9f3f009",
+    "algorithm": "sha256",
+    "timestamp": "2026-06-04T17:20:49.798297",
+    "n_samples": 764
+  },
+  "cleaned_training": {
+    "hash": "6135c1eb34cb609282b5e263ad66b85ac65a60f78c444646d23a61224843f0af",
+    "algorithm": "sha256",
+    "timestamp": "2026-06-04T17:20:49.798297",
+    "n_samples": 300
+  },
+  "defended_model": {
+    "hash": "747d747af595a8aac46186eee8e095ee70c16b197f7de762acd8461a4161e6db",
+    "algorithm": "sha256",
+    "timestamp": "2026-06-04T17:20:50.391045"
+  }
+}
